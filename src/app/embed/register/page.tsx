@@ -6,7 +6,7 @@ import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth"
-import { collection, doc, getDoc, orderBy, query } from "firebase/firestore"
+import { collection, doc, getDoc, orderBy, query, Timestamp } from "firebase/firestore"
 import { CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -30,6 +30,7 @@ import {
   type EmbedTheme,
 } from "@/lib/embed"
 import { DEFAULT_SETTINGS, isEmailDomainAllowed, resolveSettings, type SystemSettings } from "@/lib/settings"
+import { notifyRegistration } from "@/lib/notify-registration-client"
 
 const formSchema = z
   .object({
@@ -380,7 +381,8 @@ export default function EmbedRegisterPage() {
         website: normalizeWebsite(values.website),
         status: "pending",
         source: "embed",
-        createdAt: new Date().toISOString(),
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
         customAnswers: answers,
       }
 
@@ -396,6 +398,10 @@ export default function EmbedRegisterPage() {
           console.error("Could not save the consultant profile:", retryError)
           profilePending = true
         }
+      }
+
+      if (!profilePending) {
+        await notifyRegistration(credential.user)
       }
 
       setResult({ email: profile.email ?? values.email.trim(), profilePending })

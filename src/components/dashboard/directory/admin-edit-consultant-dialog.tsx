@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { doc, updateDoc } from "firebase/firestore"
+import { Timestamp, doc, updateDoc } from "firebase/firestore"
 import { Loader2, Save, UserCog } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -105,7 +105,7 @@ export function AdminEditConsultantDialog({
         phone: form.phone.trim(),
         alternativeEmail: form.alternativeEmail.trim(),
         website: form.website.trim(),
-        updatedAt: new Date().toISOString(),
+        updatedAt: Timestamp.now(),
       }
 
       await updateDoc(doc(db, "consultantProfiles", consultant.id), payload)

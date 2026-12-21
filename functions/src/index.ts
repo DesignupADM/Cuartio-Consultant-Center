@@ -4,6 +4,31 @@ import * as admin from 'firebase-admin';
 admin.initializeApp();
 const db = admin.firestore();
 
+// Accepts Firestore Timestamps, Dates, ISO strings, epoch numbers, or plain
+// { seconds } objects so legacy and new records aggregate consistently.
+function parseTimestamp(value: any): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value === "string" || typeof value === "number") {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  if (typeof value.toDate === "function") {
+    try {
+      const parsed = value.toDate();
+      return parsed instanceof Date && !Number.isNaN(parsed.getTime()) ? parsed : null;
+    } catch {
+      // Fall through to seconds handling.
+    }
+  }
+  const seconds = value.seconds ?? value._seconds;
+  if (typeof seconds === "number") {
+    const parsed = new Date(seconds * 1000);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  return null;
+}
+
 // 1. Dashboard Summaries Trigger
 // Updates the precomputed _system/dashboard_stats document when core collections change.
 export const onConsultantWritten = functions.firestore.document('consultantProfiles/{uid}').onWrite(async (change, context) => {
@@ -88,7 +113,12 @@ async function updateSummaries() {
 
   consultantsSampleSnap.docs.forEach((doc: any) => {
     const data = doc.data()
-    const date = data.createdAt?.toDate() || new Date()
+    const date =
+      parseTimestamp(data.createdAt) ||
+      parseTimestamp(data.registrationDate) ||
+      parseTimestamp(data.lastUpdate) ||
+      parseTimestamp(data.updatedAt) ||
+      new Date()
     if (Date.now() - date.getTime() > 1000 * 60 * 60 * 24 * 180) return; // ignore older than 6mo
     const monthName = months[date.getMonth()];
     if (trendCounts[monthName] !== undefined) {
@@ -164,8 +194,8 @@ async function updateSummaries() {
       }
     })
     .sort((a: any, b: any) => {
-      const dateA = a.createdAt?.toDate?.()?.getTime() || 0
-      const dateB = b.createdAt?.toDate?.()?.getTime() || 0
+      const dateA = parseTimestamp(a.createdAt)?.getTime() || 0
+      const dateB = parseTimestamp(b.createdAt)?.getTime() || 0
       return dateB - dateA
     })
     .slice(0, 5)

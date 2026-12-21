@@ -6,6 +6,7 @@ import { sendEmail, isResendConfigured } from "@/lib/email"
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit"
 import { hasSeenRecently, rememberRequest, REPLAY_WINDOW_MS } from "@/lib/replay-cache"
 import { resolveSettings, isEmailDomainAllowed } from "@/lib/settings"
+import { sendRegistrationNotifications } from "@/lib/registration-notifications"
 
 const MAX_BODY_SIZE = 1 * 1024 * 1024 // 1MB
 const MAX_ENTRIES_PER_REQUEST = 500
@@ -528,13 +529,15 @@ export async function POST(request: Request) {
     passwordResetLink?: string
   }[] = []
 
-  const continueUrl = `${new URL(request.url).origin}/login`
+  const origin = new URL(request.url).origin
+  const continueUrl = `${origin}/login`
 
   // --- Account-backed registration (createAccount: true) ---
   for (const { consultant } of accountEntries) {
     try {
       let uid: string
       let accountCreated = false
+      let profileWasCreated = false
 
       try {
         const existing = await adminAuth.getUserByEmail(consultant.email)
@@ -575,6 +578,7 @@ export async function POST(request: Request) {
           createdAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
         })
+        profileWasCreated = true
         created += 1
       }
 
@@ -590,12 +594,30 @@ export async function POST(request: Request) {
           await sendEmail(
             consultant.email,
             "Welcome to the Curatio Consultant Center — set up your account",
-            `Dear ${firstName},\n\nAn account has been created for you on the Curatio Consultant Center.\n\nSet up your password to access your dashboard:\n${passwordResetLink}\n\nThis link expires in 24 hours.\n\nCuratio International Foundation`
+            `Dear ${firstName},\n\nAn account has been created for you on the Curatio Consultant Center.\n\nSet up your password to access your dashboard:\n${passwordResetLink}\n\nThis link expires in 24 hours.\n\nCuratio International Foundation`,
+            {
+              heading: "Welcome to the Curatio Consultant Center",
+              replyTo: settings.supportEmail || undefined,
+              supportEmail: settings.supportEmail,
+            }
           )
           linkDelivered = true
         } catch (emailErr) {
           console.error("Welcome email failed:", emailErr)
         }
+      }
+
+      if (profileWasCreated) {
+        await sendRegistrationNotifications({
+          uid,
+          profile: {
+            ...consultant,
+            createdAt: new Date(),
+          },
+          settings,
+          origin,
+          skipWelcome: true,
+        })
       }
 
       accounts.push({
@@ -619,6 +641,7 @@ export async function POST(request: Request) {
   for (const chunk of chunks) {
     const batch = adminDb.batch()
     const chunkUpdates: { email: string; created: boolean }[] = []
+    const newlyCreatedProfiles: NormalizedConsultant[] = []
 
     try {
       const existingSnapshots = await Promise.all(
@@ -650,13 +673,37 @@ export async function POST(request: Request) {
       })
 
       await batch.commit()
-      chunkUpdates.forEach(({ created: wasCreated }) => {
-        if (wasCreated) created += 1
-        else updated += 1
+      chunkUpdates.forEach(({ email, created: wasCreated }) => {
+        if (wasCreated) {
+          created += 1
+          const match = chunk.find((entry) => entry.email === email)
+          if (match) newlyCreatedProfiles.push(match)
+        } else {
+          updated += 1
+        }
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : "Batch write failed"
       chunk.forEach(({ email }) => errors.push({ email, error: message }))
+    }
+
+    for (const consultant of newlyCreatedProfiles) {
+      try {
+        await sendRegistrationNotifications({
+          uid: consultant.email,
+          profile: {
+            ...consultant,
+            createdAt: new Date(),
+          },
+          settings,
+          origin,
+          // Directory-only entries have no login account, so only the team
+          // alert is sent; welcome email copy assumes an account exists.
+          skipWelcome: true,
+        })
+      } catch (notifyErr) {
+        console.error("Registration notification failed for webhook entry:", notifyErr)
+      }
     }
   }
 

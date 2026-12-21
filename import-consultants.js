@@ -1,6 +1,6 @@
 const { initializeApp, cert } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
-const { getFirestore } = require("firebase-admin/firestore");
+const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const fs = require("fs");
 const path = require("path");
 
@@ -73,8 +73,9 @@ function mapProfile(consultant, uid) {
     step: consultant.step || "0",
     registrationDate: consultant.date || "",
     role: "consultant",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    source: "csv_import",
+    createdAt: Timestamp.now(),
+    updatedAt: Timestamp.now(),
   };
 }
 

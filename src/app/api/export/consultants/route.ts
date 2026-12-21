@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import type { Query, DocumentData } from "firebase-admin/firestore"
 import { adminDb, isAdminUser } from "@/lib/firebase-admin"
 import { checkRateLimit } from "@/lib/rate-limit"
+import { toDate } from "@/lib/dates"
 
 const CSV_COLUMNS = [
   "First Name",
@@ -32,8 +33,8 @@ function escapeCsv(value: unknown): string {
 
 function formatDate(value: unknown): string {
   if (!value) return ""
-  const date = value instanceof Date ? value : new Date(String(value))
-  if (isNaN(date.getTime())) return ""
+  const date = toDate(value)
+  if (!date) return ""
   return date.toISOString()
 }
 
@@ -85,7 +86,7 @@ export async function GET(request: Request) {
           escapeCsv(c.sector),
           escapeCsv(c.years),
           escapeCsv(c.status),
-          escapeCsv(formatDate(c.updatedAt)),
+          escapeCsv(formatDate(c.updatedAt ?? c.lastUpdate ?? c.createdAt)),
           escapeCsv(c.cvUrl),
         ].join(",")
       )

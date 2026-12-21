@@ -29,8 +29,9 @@ import { uploadFile } from "@/firebase/storage/upload"
 import { createUserProfile } from "@/firebase/firestore/users"
 import { applyToOpportunity, type FormField, type Opportunity } from "@/firebase/firestore/opportunities"
 import { COUNTRIES } from "@/lib/countries"
-import { doc, getDoc } from "firebase/firestore"
+import { doc, getDoc, Timestamp } from "firebase/firestore"
 import { resolveSettings, isEmailDomainAllowed, type SystemSettings } from "@/lib/settings"
+import { notifyRegistration } from "@/lib/notify-registration-client"
 
 
 export default function ApplyPage({ params }: { params: Promise<{ id: string }> }) {
@@ -142,11 +143,14 @@ export default function ApplyPage({ params }: { params: Promise<{ id: string }> 
         country: formData.country,
         years: Number(formData.years) || 0,
         bio: formData.bio,
-        createdAt: new Date().toISOString(),
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
         cvUrl,
-        status: "pending" as const
+        status: "pending" as const,
+        source: "registration" as const,
       }
       await createUserProfile(db, newProfile)
+      await notifyRegistration(userCredential.user)
       
       // 4. Submit the Application for this specific Opportunity
       await applyToOpportunity(

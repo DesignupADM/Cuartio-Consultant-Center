@@ -11,6 +11,7 @@ import {
   query, 
   orderBy, 
   serverTimestamp,
+  Timestamp,
   Firestore
 } from "firebase/firestore"
 import { 
@@ -456,7 +457,7 @@ export function CsvImportDialog({ open, onOpenChange, onImportComplete }: CsvImp
             type: config.newFieldType,
             required: config.newFieldRequired,
             options: config.newFieldType === "select" ? config.newFieldOptions.split(",").map(o => o.trim()).filter(o => !!o) : [],
-            createdAt: new Date().toISOString()
+            createdAt: serverTimestamp()
           })
           .commit()
 
@@ -533,8 +534,10 @@ export function CsvImportDialog({ open, onOpenChange, onImportComplete }: CsvImp
           profile.id = newUid
           profile.uid = newUid
           profile.status = profile.status || "pending"
-          profile.createdAt = new Date().toISOString()
-          profile.lastUpdate = new Date().toISOString()
+          const now = Timestamp.now()
+          profile.createdAt = now
+          profile.updatedAt = now
+          profile.source = "csv_import"
 
           const roleDocRef = doc(db, "consultantRoles", newUid)
           const profileDocRef = doc(db, "consultantProfiles", newUid)

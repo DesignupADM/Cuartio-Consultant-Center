@@ -16,7 +16,7 @@ import { Progress } from "@/components/ui/progress"
 
 import { useUser } from "@/firebase/auth/use-user"
 import { useFirestore, useCollection, useStorage } from "@/firebase"
-import { doc, setDoc, updateDoc, collection, query, orderBy } from "firebase/firestore"
+import { doc, setDoc, updateDoc, collection, query, orderBy, Timestamp } from "firebase/firestore"
 import { uploadFile } from "@/firebase/storage/upload"
 import { compressImage } from "@/lib/image-utils"
 import { COUNTRIES } from "@/lib/countries"
@@ -142,7 +142,7 @@ function AdminProfileView({ user, profile, db, storage, toast }: AdminProfileVie
         lastName,
         email: cleanEmail,
         avatarUrl,
-        updatedAt: new Date().toISOString()
+        updatedAt: Timestamp.now()
       }, { merge: true })
 
       toast({
@@ -538,7 +538,7 @@ export default function ProfilePage() {
         website: profile.website.trim(),
         id: userProfile.uid,
         sector: profile.sectors, // Map back to database field name
-        updatedAt: new Date().toISOString()
+        updatedAt: Timestamp.now()
       }, { merge: true })
       
       toast({

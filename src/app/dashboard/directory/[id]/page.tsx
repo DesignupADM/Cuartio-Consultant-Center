@@ -36,6 +36,7 @@ import { AdminEditConsultantDialog } from "@/components/dashboard/directory/admi
 import { PageLoadingState, StatePanel } from "@/components/dashboard-feedback"
 import { formatCountryDisplay } from "@/lib/countries"
 import { formatDateOfBirth, resolveGenderDisplay } from "@/lib/consultant-fields"
+import { formatDateTime, getRegisteredDate, getUpdatedDate } from "@/lib/dates"
 
 
 type ConsultantProfileState = {
@@ -339,8 +340,16 @@ export default function ConsultantProfilePage({
                 <div className="flex items-start gap-3">
                   <CalendarDays className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                   <div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground mb-0.5">Registered</p>
+                    <p className="font-medium">{formatDateTime(getRegisteredDate(consultant))}</p>
+                  </div>
+                </div>
+                <Separator />
+                <div className="flex items-start gap-3">
+                  <CalendarDays className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <div>
                     <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground mb-0.5">Last Updated</p>
-                    <p className="font-medium">{consultant.lastUpdate || "—"}</p>
+                    <p className="font-medium">{formatDateTime(getUpdatedDate(consultant))}</p>
                   </div>
                 </div>
               </CardContent>

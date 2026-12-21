@@ -14,8 +14,9 @@ import { createUserProfile, getUserProfile } from "@/firebase/firestore/users"
 import { useUser } from "@/firebase/auth/use-user"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
-import { collection, query, orderBy, doc, getDoc } from "firebase/firestore"
+import { collection, query, orderBy, doc, getDoc, Timestamp } from "firebase/firestore"
 import { getFunctions, httpsCallable } from "firebase/functions"
+import { notifyRegistration } from "@/lib/notify-registration-client"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
@@ -124,10 +125,14 @@ export default function RegisterPage() {
             displayName: result.user.displayName || "",
             firstName: result.user.displayName?.split(" ")[0] || "",
             lastName: result.user.displayName?.split(" ").slice(1).join(" ") || "",
-            createdAt: new Date().toISOString(),
+            status: "pending" as const,
+            source: "registration" as const,
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
             customAnswers
           }
           await createUserProfile(db, newProfile)
+          await notifyRegistration(result.user)
         }
         window.location.href = "/dashboard"
       }
@@ -213,11 +218,15 @@ export default function RegisterPage() {
           phone: phone.trim(),
           alternativeEmail: alternativeEmail.trim(),
           website: website.trim(),
-          createdAt: new Date().toISOString(),
+          status: "pending" as const,
+          source: "registration" as const,
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
           customAnswers
         }
         
         await createUserProfile(db, newProfile)
+        await notifyRegistration(userCredential.user)
         
         toast({
           title: "Registration Successful",

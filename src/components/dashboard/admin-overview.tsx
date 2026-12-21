@@ -5,8 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button"
 import { useFirestore, useCollection } from "@/firebase"
 import { usePaginatedCollection } from "@/firebase/firestore/use-paginated-collection"
-import { collection, query, limit, doc } from "firebase/firestore"
+import { collection, query, limit, doc, orderBy } from "firebase/firestore"
 import { useDoc } from "@/firebase/firestore/use-doc"
+import { compareNewestFirst, formatDate, getRegisteredDate } from "@/lib/dates"
 import { 
   Users, 
   Briefcase, 
@@ -39,7 +40,10 @@ type ConsultantProfileRecord = {
   profession?: string
   sector?: string
   status?: string
-  createdAt?: { toDate?: () => Date } | string | null
+  createdAt?: unknown
+  registrationDate?: unknown
+  lastUpdate?: unknown
+  updatedAt?: unknown
 }
 
 const chartConfig = {
@@ -54,18 +58,6 @@ const chartConfig = {
   Legal: { label: "Legal", color: "#93c5fd" },
 } satisfies ChartConfig
 
-function toDate(value: { toDate?: () => Date } | string | null | undefined): Date | null {
-  if (!value) return null
-  if (typeof value === "string") {
-    const parsed = new Date(value)
-    return Number.isNaN(parsed.getTime()) ? null : parsed
-  }
-  if (typeof value.toDate === "function") {
-    return value.toDate()
-  }
-  return null
-}
-
 export function AdminOverview() {
   const db = useFirestore()
 
@@ -76,17 +68,17 @@ export function AdminOverview() {
   const pendingConsultants = statsData?.pendingConsultants ?? null
   const openOpportunitiesCount = statsData?.openOpportunities ?? null
 
-  // Fetch only the latest 4 consultants for recent feed
-  const recentConsultantsQuery = useMemo(() => query(collection(db, "consultantProfiles"), limit(4)), [db])
+  // Fetch the newest 4 registrations, ordered server-side so older records
+  // loaded out of order can never displace recent signups.
+  const recentConsultantsQuery = useMemo(
+    () => query(collection(db, "consultantProfiles"), orderBy("createdAt", "desc"), limit(4)),
+    [db]
+  )
   const { data: recentConsultants, loading: recentConsultantsLoading } = useCollection<ConsultantProfileRecord>(recentConsultantsQuery as any)
 
   const sortedRecentConsultants = useMemo(() => {
     if (!recentConsultants) return []
-    return [...recentConsultants].sort((a, b) => {
-      const dateA = toDate(a.createdAt)?.getTime() || 0
-      const dateB = toDate(b.createdAt)?.getTime() || 0
-      return dateB - dateA
-    })
+    return [...recentConsultants].sort((a, b) => compareNewestFirst(a, b))
   }, [recentConsultants])
 
   const adminStats = [
@@ -298,22 +290,46 @@ export function AdminOverview() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-muted/30">
-              {sortedRecentConsultants && sortedRecentConsultants.slice(0, 4).map((c: any, i: number) => (
-                <div key={c.id || i} className="flex items-center p-5 hover:bg-muted/10 transition-colors group cursor-pointer">
-                  <div className="h-10 w-10 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 transition-transform group-hover:scale-105">
-                    <Users className="h-5 w-5 text-primary" />
+              {recentConsultantsLoading && sortedRecentConsultants.length === 0 ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <div key={`recent-skeleton-${i}`} className="flex items-center p-5">
+                    <div className="h-10 w-10 rounded-2xl bg-primary/5 border border-primary/10 animate-pulse" />
+                    <div className="ml-4 flex-1 space-y-2">
+                      <div className="h-3.5 w-48 rounded bg-muted animate-pulse" />
+                      <div className="h-2.5 w-32 rounded bg-muted animate-pulse" />
+                    </div>
                   </div>
-                  <div className="ml-4 flex-1">
-                    <p className="text-sm font-bold text-foreground leading-tight">
-                      New verification request: {c.firstName} {c.lastName}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground mt-1 font-medium">
-                      {toDate(c.createdAt)?.toLocaleDateString() || 'Recently'} • {c.profession || 'Consultant'}
-                    </p>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground/30 transition-transform group-hover:translate-x-1" />
+                ))
+              ) : sortedRecentConsultants.length === 0 ? (
+                <div className="p-8 text-center text-sm text-muted-foreground">
+                  No consultant registrations yet.
                 </div>
-              ))}
+              ) : (
+                sortedRecentConsultants.slice(0, 4).map((c: ConsultantProfileRecord, i: number) => {
+                  const registeredAt = getRegisteredDate(c)
+                  const statusLabel = c.status ? c.status.charAt(0).toUpperCase() + c.status.slice(1) : "Pending"
+                  return (
+                    <Link
+                      key={c.id || i}
+                      href={`/dashboard/directory/${c.id}`}
+                      className="flex items-center p-5 hover:bg-muted/10 transition-colors group cursor-pointer"
+                    >
+                      <div className="h-10 w-10 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 transition-transform group-hover:scale-105">
+                        <Users className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="ml-4 flex-1 min-w-0">
+                        <p className="text-sm font-bold text-foreground leading-tight truncate">
+                          New registration: {c.firstName} {c.lastName}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground mt-1 font-medium">
+                          {formatDate(registeredAt, { year: "numeric", month: "short", day: "numeric" }, "Recently")} • {c.profession || "Consultant"} • {statusLabel}
+                        </p>
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground/30 transition-transform group-hover:translate-x-1" />
+                    </Link>
+                  )
+                })
+              )}
             </div>
           </CardContent>
         </Card>

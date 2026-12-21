@@ -6,7 +6,7 @@ export interface UserProfile {
   email?: string | null;
   role: "admin" | "consultant";
   displayName?: string;
-  createdAt?: string;
+  createdAt?: unknown;
   // Consultant specific fields
   firstName?: string;
   lastName?: string;
@@ -35,12 +35,12 @@ export interface UserProfile {
   website?: string;
   skype?: string;
   status?: string;
-  source?: "webhook" | "registration" | "embed";
+  source?: "webhook" | "registration" | "embed" | "csv_import";
   step?: string;
-  registrationDate?: string;
+  registrationDate?: unknown;
   language?: string;
   id?: string;
-  updatedAt?: string;
+  updatedAt?: unknown;
   aiInsight?: any;
   customAnswers?: Record<string, any>;
   savedOpportunities?: string[];

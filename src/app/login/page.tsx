@@ -18,6 +18,8 @@ import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { getFunctions, httpsCallable } from "firebase/functions"
+import { Timestamp } from "firebase/firestore"
+import { notifyRegistration } from "@/lib/notify-registration-client"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -123,14 +125,19 @@ export default function LoginPage() {
           // Create a default consultant profile for new Google users
           const newProfile = {
             uid: result.user.uid,
+            id: result.user.uid,
             email: result.user.email,
             role: "consultant" as const,
             displayName: result.user.displayName || "",
             firstName: result.user.displayName?.split(" ")[0] || "",
             lastName: result.user.displayName?.split(" ").slice(1).join(" ") || "",
-            createdAt: new Date().toISOString()
+            status: "pending" as const,
+            source: "registration" as const,
+            createdAt: Timestamp.now(),
+            updatedAt: Timestamp.now(),
           }
           await createUserProfile(db, newProfile)
+          await notifyRegistration(result.user)
           window.location.href = "/dashboard?role=consultant"
         } else {
           router.push(`/dashboard?role=${profile.role}`)

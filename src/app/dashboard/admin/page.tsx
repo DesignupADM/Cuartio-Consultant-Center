@@ -38,7 +38,9 @@ import { collection, query, where, doc, setDoc, updateDoc, deleteDoc, addDoc, or
 import {
   DEFAULT_EMAIL_TEMPLATES,
   EMAIL_TEMPLATE_VARIABLES,
+  cloneEmailTemplates,
   normalizeEmailDomains,
+  normalizeEmailList,
   type EmailTemplates,
 } from "@/lib/settings"
 import { getFunctions, httpsCallable } from "firebase/functions"
@@ -82,16 +84,17 @@ export default function AdminPanelPage() {
 
   useEffect(() => {
     if (!settings?.emailTemplates) return
-    setTemplateForm({
-      applicantAccepted: {
-        ...DEFAULT_EMAIL_TEMPLATES.applicantAccepted,
-        ...(settings.emailTemplates.applicantAccepted || {}),
-      },
-      applicantDeclined: {
-        ...DEFAULT_EMAIL_TEMPLATES.applicantDeclined,
-        ...(settings.emailTemplates.applicantDeclined || {}),
-      },
-    })
+    const merged = cloneEmailTemplates()
+    for (const key of Object.keys(merged) as Array<keyof EmailTemplates>) {
+      const stored = settings.emailTemplates[key]
+      if (stored && typeof stored.subject === "string" && stored.subject.trim()) {
+        merged[key].subject = stored.subject
+      }
+      if (stored && typeof stored.body === "string" && stored.body.trim()) {
+        merged[key].body = stored.body
+      }
+    }
+    setTemplateForm(merged)
   }, [settings])
 
   useEffect(() => {
@@ -142,11 +145,11 @@ export default function AdminPanelPage() {
     try {
       await setDoc(
         settingsRef,
-        { emailTemplates: templateForm, updatedAt: new Date().toISOString() },
+        { emailTemplates: cloneEmailTemplates(templateForm), updatedAt: serverTimestamp() },
         { merge: true }
       )
       logSettingsChange(["emailTemplates"])
-      toast({ title: "Email Templates Saved", description: "Applicant status emails now use the updated wording." })
+      toast({ title: "Email Templates Saved", description: "Registration and applicant emails now use the updated wording." })
     } catch {
       toast({ variant: "destructive", title: "Save Failed" })
     } finally {
@@ -163,7 +166,7 @@ export default function AdminPanelPage() {
   const { data: oppFields, loading: oppFieldsLoading } = useCollection(oppFieldsQuery as any)
 
   const handleToggleSetting = (key: string, value: boolean) => {
-    updateDoc(settingsRef, { [key]: value })
+    updateDoc(settingsRef, { [key]: value, updatedAt: serverTimestamp() })
       .then(() => logSettingsChange([key]))
       .catch((err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -182,8 +185,9 @@ export default function AdminPanelPage() {
       supportEmail: formData.get("supportEmail"),
       dbLimit: parseInt(formData.get("dbLimit") as string) || 5000,
       allowedEmailDomains: normalizeEmailDomains(formData.get("allowedEmailDomains")),
+      teamNotificationEmails: normalizeEmailList(formData.get("teamNotificationEmails")),
       logRetentionDays: Math.max(0, parseInt(formData.get("logRetentionDays") as string) || 0),
-      updatedAt: new Date().toISOString()
+      updatedAt: serverTimestamp()
     }
 
     setDoc(settingsRef, data, { merge: true })
@@ -388,7 +392,7 @@ export default function AdminPanelPage() {
         type: newOppFieldType,
         required: formData.get("required") === "on",
         options: newOppFieldType === "select" ? optionsRaw.split(",").map(o => o.trim()).filter(o => !!o) : [],
-        createdAt: new Date().toISOString()
+        createdAt: serverTimestamp()
       })
       toast({ title: "Field Added" })
       ;(e.target as HTMLFormElement).reset()
@@ -548,6 +552,19 @@ export default function AdminPanelPage() {
                             defaultValue={(settings?.allowedEmailDomains || []).join(", ")}
                           />
                           <p className="text-[10px] text-muted-foreground">Comma-separated. Restricts registration and webhook account creation.</p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="teamNotificationEmails" className="font-bold uppercase text-[10px] tracking-widest">Team Notification Emails</Label>
+                          <Textarea
+                            key={`team-emails-${String(settingsLoading)}`}
+                            id="teamNotificationEmails"
+                            name="teamNotificationEmails"
+                            rows={2}
+                            className="text-sm"
+                            placeholder="ops@curatio.com, programs@curatio.com"
+                            defaultValue={(settings?.teamNotificationEmails || []).join(", ")}
+                          />
+                          <p className="text-[10px] text-muted-foreground">Comma-separated. Receives a new-registration alert for each signup. Falls back to administrator accounts when blank.</p>
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="logRetentionDays" className="font-bold uppercase text-[10px] tracking-widest">Log Retention (Days)</Label>
@@ -909,6 +926,8 @@ export default function AdminPanelPage() {
             <form onSubmit={handleSaveTemplates} className="space-y-6">
               <div className="grid gap-6 lg:grid-cols-2">
                 {([
+                  { key: "registrationWelcome" as const, title: "Registration Welcome", description: "Sent to the consultant right after they register." },
+                  { key: "registrationTeamAlert" as const, title: "Team Registration Alert", description: "Sent to the team notification list for every new registration." },
                   { key: "applicantAccepted" as const, title: "Shortlisted (Accepted)", description: "Sent when a candidate is shortlisted." },
                   { key: "applicantDeclined" as const, title: "Declined", description: "Sent when a candidate is declined." },
                 ]).map(({ key, title, description }) => (
