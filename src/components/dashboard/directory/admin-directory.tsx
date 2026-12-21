@@ -472,7 +472,10 @@ function ProfileDetailTile({
         <Icon className="h-4 w-4 text-primary/75" />
         <span className="text-[10px] font-bold uppercase tracking-[0.14em]">{label}</span>
       </div>
-      <p className="mt-2.5 break-words text-[15px] font-semibold leading-snug text-foreground">
+      <p
+        className="mt-2.5 truncate text-[15px] font-semibold leading-snug text-foreground"
+        title={value}
+      >
         {value}
       </p>
     </div>
@@ -1616,7 +1619,10 @@ export function AdminDirectory() {
 
                         <div className="min-w-0 flex-1 pb-1">
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <SheetTitle className="font-headline text-[26px] font-bold leading-tight tracking-tight text-foreground sm:text-[28px]">
+                            <SheetTitle
+                              className="line-clamp-2 min-w-0 font-headline text-[26px] font-bold leading-tight tracking-tight text-foreground sm:text-[28px]"
+                              title={`${activeConsultant.firstName} ${activeConsultant.lastName}`}
+                            >
                               {activeConsultant.firstName} {activeConsultant.lastName}
                             </SheetTitle>
                             <span
@@ -1626,7 +1632,10 @@ export function AdminDirectory() {
                               {activeStatusLabel}
                             </span>
                           </div>
-                          <p className="mt-1 truncate text-base font-medium text-foreground/70">
+                          <p
+                            className="mt-1 truncate text-base font-medium text-foreground/70"
+                            title={activeConsultant.profession || "Consultant"}
+                          >
                             {activeConsultant.profession || "Consultant"}
                           </p>
                         </div>
@@ -1675,11 +1684,14 @@ export function AdminDirectory() {
                           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary ring-1 ring-primary/10 transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                             <Mail className="h-[18px] w-[18px]" />
                           </span>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                               Email
                             </p>
-                            <p className="mt-0.5 break-all text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+                            <p
+                              className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary"
+                              title={activeConsultant.email || undefined}
+                            >
                               {activeConsultant.email || "—"}
                             </p>
                           </div>
@@ -1692,11 +1704,14 @@ export function AdminDirectory() {
                           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary ring-1 ring-primary/10 transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                             <Phone className="h-[18px] w-[18px]" />
                           </span>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                               Phone
                             </p>
-                            <p className="mt-0.5 break-words text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
+                            <p
+                              className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary"
+                              title={activeConsultant.phone || undefined}
+                            >
                               {activeConsultant.phone || "—"}
                             </p>
                           </div>
@@ -1777,9 +1792,10 @@ export function AdminDirectory() {
                         &ldquo;
                       </span>
                       <p
-                        className={`relative text-[15px] leading-7 ${
+                        className={`relative line-clamp-5 text-[15px] leading-7 ${
                           activeConsultant.bio ? "text-foreground/90" : "italic text-muted-foreground"
                         }`}
+                        title={activeConsultant.bio || undefined}
                       >
                         {activeConsultant.bio
                           ? `\u201c${activeConsultant.bio}\u201d`
@@ -1809,10 +1825,16 @@ export function AdminDirectory() {
                                 value.length > 80 ? "sm:col-span-2" : ""
                               }`}
                             >
-                              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary/65">
+                              <p
+                                className="truncate text-[10px] font-bold uppercase tracking-[0.16em] text-primary/65"
+                                title={label}
+                              >
                                 {label}
                               </p>
-                              <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90">
+                              <p
+                                className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-foreground/90"
+                                title={value}
+                              >
                                 {value}
                               </p>
                             </div>
@@ -1867,7 +1889,10 @@ export function AdminDirectory() {
                             <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary/65">
                               Executive Summary
                             </p>
-                            <p className="text-[15px] leading-7 text-foreground/90">
+                            <p
+                              className="line-clamp-5 text-[15px] leading-7 text-foreground/90"
+                              title={activeConsultant.aiInsight.summary}
+                            >
                               {activeConsultant.aiInsight.summary}
                             </p>
                           </div>
@@ -1884,7 +1909,8 @@ export function AdminDirectory() {
                                 <Badge
                                   key={i}
                                   variant="outline"
-                                  className="h-auto rounded-lg border-primary/15 bg-background/70 px-3 py-1 text-xs font-semibold text-primary/90 transition-colors hover:bg-primary/10"
+                                  title={s}
+                                  className="h-auto max-w-full truncate rounded-lg border-primary/15 bg-background/70 px-3 py-1 text-xs font-semibold text-primary/90 transition-colors hover:bg-primary/10"
                                 >
                                   {s}
                                 </Badge>
@@ -1904,7 +1930,9 @@ export function AdminDirectory() {
                                     className="flex items-start gap-3 rounded-xl border border-border/50 bg-background/55 px-4 py-3 text-sm leading-relaxed text-foreground/90"
                                   >
                                     <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/50" />
-                                    <span>{q}</span>
+                                    <span className="line-clamp-2 min-w-0 break-words" title={q}>
+                                      {q}
+                                    </span>
                                   </li>
                                 ))}
                               </ul>
@@ -1943,7 +1971,7 @@ export function AdminDirectory() {
 
               <SheetFooter className="shrink-0 gap-3 border-t border-border/60 bg-card/95 px-7 py-4 backdrop-blur-md sm:px-8">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs text-muted-foreground">
+                  <p className="min-w-0 truncate text-xs text-muted-foreground">
                     Reviewed the preview? Continue to the full record.
                   </p>
                   <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-primary/60">
