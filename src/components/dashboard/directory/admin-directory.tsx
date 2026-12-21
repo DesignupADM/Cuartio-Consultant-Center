@@ -40,12 +40,19 @@ import {
   ExternalLink,
   Trash2,
   RefreshCw,
-  AlertCircle
+  AlertCircle,
+  Building2,
+  Languages,
+  Quote,
+  Clock3
 } from "lucide-react"
+import type { LucideIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import {
   Sheet,
+  SheetClose,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetFooter,
@@ -405,6 +412,54 @@ function LoadingTableRows({ visibleColumns }: { visibleColumns: VisibleColumns }
         </TableRow>
       ))}
     </>
+  )
+}
+
+function ProfileSectionHeading({
+  icon: Icon,
+  eyebrow,
+  title,
+}: {
+  icon: LucideIcon
+  eyebrow: string
+  title: string
+}) {
+  return (
+    <div className="mb-3.5 flex items-center gap-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary ring-1 ring-primary/10">
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/75">
+          {eyebrow}
+        </p>
+        <h4 className="font-headline text-[15px] font-semibold leading-tight tracking-tight text-foreground">
+          {title}
+        </h4>
+      </div>
+    </div>
+  )
+}
+
+function ProfileDetailTile({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: LucideIcon
+  label: string
+  value: string
+}) {
+  return (
+    <div className="min-w-0 bg-card p-4">
+      <div className="flex items-center gap-1.5 text-muted-foreground/80">
+        <Icon className="h-3.5 w-3.5 text-primary/70" />
+        <span className="text-[9px] font-black uppercase tracking-[0.16em]">{label}</span>
+      </div>
+      <p className="mt-2 break-words text-sm font-semibold leading-snug text-foreground">
+        {value}
+      </p>
+    </div>
   )
 }
 
@@ -1014,6 +1069,15 @@ export function AdminDirectory() {
     }
   }
 
+  const activeStatusMeta = activeConsultant
+    ? (STATUS_META[activeConsultant.status] ?? STATUS_META.pending)
+    : STATUS_META.pending
+  const activeStatusLabel = activeConsultant?.status
+    ? `${activeConsultant.status.charAt(0).toUpperCase()}${activeConsultant.status.slice(1)}`
+    : "Pending"
+  const activeRegisteredAt = getRegisteredDate(activeConsultant)
+  const activeUpdatedAt = getUpdatedDate(activeConsultant)
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6 pt-2">
@@ -1462,225 +1526,397 @@ export function AdminDirectory() {
       )}
 
       <Sheet open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <SheetContent side="right" className="sm:max-w-2xl overflow-y-auto flex flex-col">
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          className="w-full gap-0 overflow-hidden border-l border-border/70 bg-background p-0 shadow-2xl sm:max-w-[620px]"
+        >
           {activeConsultant && (
-            <div className="flex flex-col flex-1 min-h-0">
-              <SheetHeader className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary overflow-hidden">
-                      {activeConsultant.avatarUrl ? (
-                        <Image
-                          src={activeConsultant.avatarUrl}
-                          alt={`${activeConsultant.firstName} ${activeConsultant.lastName}`}
-                          width={48}
-                          height={48}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <User className="h-6 w-6" />
-                      )}
+            <>
+              <SheetDescription className="sr-only">
+                Profile details and verification actions for {activeConsultant.firstName}{" "}
+                {activeConsultant.lastName}.
+              </SheetDescription>
+              <SheetClose asChild>
+                <button
+                  type="button"
+                  aria-label="Close profile panel"
+                  className="absolute right-4 top-4 z-30 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-primary/75 text-white shadow-lg shadow-primary/20 backdrop-blur-md transition-all hover:scale-105 hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </SheetClose>
+
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <div className="relative">
+                  <div className="relative h-36 overflow-hidden bg-primary">
+                    <Image
+                      src="/consultant-background.png"
+                      alt=""
+                      fill
+                      priority
+                      sizes="620px"
+                      className="object-cover opacity-80"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-br from-[#0b2540]/85 via-primary/70 to-primary/25" />
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_82%_-10%,rgba(60,221,221,0.4),transparent_52%)]" />
+                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background/35 to-transparent" />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -bottom-3 right-4 select-none font-headline text-[92px] font-black leading-none tracking-tighter text-white/[0.07]"
+                    >
+                      {getInitials(activeConsultant.firstName, activeConsultant.lastName)}
+                    </span>
+                    <div className="absolute left-6 top-5 flex items-center gap-2 text-white/85 sm:left-7">
+                      <span className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_10px_rgba(60,221,221,0.8)]" />
+                      <span className="text-[10px] font-black uppercase tracking-[0.24em]">
+                        Consultant Profile
+                      </span>
                     </div>
-                    <div className="space-y-1.5">
-                      <SheetTitle className="text-2xl">{activeConsultant.firstName} {activeConsultant.lastName}</SheetTitle>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {activeConsultant.profession && (
-                          <Badge variant="secondary" className="bg-accent/10 text-accent-foreground">{activeConsultant.profession}</Badge>
+                  </div>
+
+                  <div className="relative -mt-11 px-6 sm:px-7">
+                    <div className="flex items-end gap-4">
+                      <div className="relative h-[88px] w-[88px] shrink-0 overflow-hidden rounded-2xl border border-white/60 bg-card shadow-xl ring-4 ring-background">
+                        {activeConsultant.avatarUrl ? (
+                          <Image
+                            src={activeConsultant.avatarUrl}
+                            alt={`${activeConsultant.firstName} ${activeConsultant.lastName}`}
+                            width={88}
+                            height={88}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/15 via-card to-accent/25 font-headline text-xl font-black tracking-wide text-primary">
+                            {getInitials(activeConsultant.firstName, activeConsultant.lastName)}
+                          </div>
                         )}
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${
-                            (STATUS_META[activeConsultant.status] ?? STATUS_META.pending).chip
-                          }`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${(STATUS_META[activeConsultant.status] ?? STATUS_META.pending).dot}`} />
-                          {activeConsultant.status || "pending"}
-                        </span>
+                      </div>
+
+                      <div className="min-w-0 flex-1 pb-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <SheetTitle className="font-headline text-2xl font-bold tracking-tight text-foreground">
+                            {activeConsultant.firstName} {activeConsultant.lastName}
+                          </SheetTitle>
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] ${activeStatusMeta.chip}`}
+                          >
+                            <span className={`h-1.5 w-1.5 rounded-full ${activeStatusMeta.dot}`} />
+                            {activeStatusLabel}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-sm font-medium text-muted-foreground">
+                          {activeConsultant.profession || "Consultant"}
+                        </p>
                       </div>
                     </div>
+
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {activeConsultant.status !== "verified" && (
+                        <Button
+                          size="sm"
+                          onClick={() => handleVerifyProfile(activeConsultant.id)}
+                          className="h-9 rounded-xl bg-emerald-600 px-4 text-white shadow-sm hover:bg-emerald-700"
+                        >
+                          <CircleCheck className="mr-2 h-4 w-4" /> Verify Profile
+                        </Button>
+                      )}
+                      {activeConsultant.status !== "rejected" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleRejectProfile(activeConsultant.id)}
+                          className="h-9 rounded-xl border-destructive/25 bg-card/60 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        >
+                          <CircleX className="mr-2 h-4 w-4" /> Reject
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    {activeConsultant.status !== 'verified' && (
-                      <Button size="sm" onClick={() => handleVerifyProfile(activeConsultant.id)} className="bg-emerald-600 hover:bg-emerald-700">
-                        <CircleCheck className="mr-2 h-4 w-4" /> Verify
-                      </Button>
-                    )}
-                    {activeConsultant.status !== 'rejected' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleRejectProfile(activeConsultant.id)}
-                        className="border-destructive/30 text-destructive hover:bg-destructive/10"
+                </div>
+
+                <div className="space-y-7 px-6 pb-8 pt-6 sm:px-7">
+                  <section>
+                    <ProfileSectionHeading
+                      icon={User}
+                      eyebrow="At a glance"
+                      title="Profile Snapshot"
+                    />
+                    <div className="space-y-3">
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <a
+                          href={activeConsultant.email ? `mailto:${activeConsultant.email}` : undefined}
+                          className="group flex min-w-0 items-center gap-3 rounded-2xl border border-border/60 bg-card p-3.5 shadow-xs transition-all hover:border-primary/30 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary ring-1 ring-primary/10 transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                            <Mail className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground/80">
+                              Email
+                            </p>
+                            <p className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+                              {activeConsultant.email || "—"}
+                            </p>
+                          </div>
+                        </a>
+
+                        <a
+                          href={activeConsultant.phone ? `tel:${activeConsultant.phone}` : undefined}
+                          className="group flex min-w-0 items-center gap-3 rounded-2xl border border-border/60 bg-card p-3.5 shadow-xs transition-all hover:border-primary/30 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                        >
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/[0.08] text-primary ring-1 ring-primary/10 transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                            <Phone className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground/80">
+                              Phone
+                            </p>
+                            <p className="truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+                              {activeConsultant.phone || "—"}
+                            </p>
+                          </div>
+                        </a>
+                      </div>
+
+                      <div className="overflow-hidden rounded-2xl border border-border/60 bg-border/50 shadow-xs">
+                        <div className="grid grid-cols-2 gap-px sm:grid-cols-4">
+                          <ProfileDetailTile
+                            icon={Briefcase}
+                            label="Experience"
+                            value={
+                              Number.isFinite(activeConsultant.years)
+                                ? `${activeConsultant.years} ${activeConsultant.years === 1 ? "year" : "years"}`
+                                : "—"
+                            }
+                          />
+                          <ProfileDetailTile
+                            icon={Building2}
+                            label="Sector"
+                            value={activeConsultant.sector || "—"}
+                          />
+                          <ProfileDetailTile
+                            icon={Languages}
+                            label="Language"
+                            value={activeConsultant.language || "—"}
+                          />
+                          <ProfileDetailTile
+                            icon={Globe}
+                            label="Country"
+                            value={
+                              activeConsultant.country
+                                ? formatCountryDisplay(activeConsultant.country)
+                                : "—"
+                            }
+                          />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border/60 bg-muted/25 px-4 py-2.5 text-[11px] text-muted-foreground">
+                          <span
+                            className="inline-flex items-center gap-1.5"
+                            title={formatDateTime(activeRegisteredAt)}
+                          >
+                            <CalendarDays className="h-3.5 w-3.5 text-primary/70" />
+                            Registered{" "}
+                            <span className="font-medium text-foreground/80">
+                              {formatDate(activeRegisteredAt)}
+                            </span>
+                          </span>
+                          <span
+                            className="inline-flex items-center gap-1.5"
+                            title={formatDateTime(activeUpdatedAt)}
+                          >
+                            <Clock3 className="h-3.5 w-3.5 text-primary/70" />
+                            Updated{" "}
+                            <span className="font-medium text-foreground/80">
+                              {formatDate(activeUpdatedAt)}
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section>
+                    <ProfileSectionHeading
+                      icon={Quote}
+                      eyebrow="In their words"
+                      title="Professional Bio"
+                    />
+                    <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-card p-5 pl-6 shadow-xs">
+                      <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-primary via-primary/60 to-accent" />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-4 right-4 select-none font-serif text-[88px] leading-none text-primary/[0.07]"
                       >
-                        <CircleX className="mr-2 h-4 w-4" /> Reject
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </SheetHeader>
+                        &ldquo;
+                      </span>
+                      <p
+                        className={`relative text-sm leading-7 ${
+                          activeConsultant.bio ? "text-foreground/85" : "italic text-muted-foreground"
+                        }`}
+                      >
+                        {activeConsultant.bio
+                          ? `\u201c${activeConsultant.bio}\u201d`
+                          : "No bio provided."}
+                      </p>
+                    </div>
+                  </section>
 
-              <div className="flex-1 overflow-y-auto px-6 py-6 space-y-8">
-                <div className="grid grid-cols-2 gap-6 text-sm">
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground flex items-center gap-2"><Mail className="h-3.5 w-3.5" /> Email</p>
-                    <p className="font-medium break-all">{activeConsultant.email || "—"}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground flex items-center gap-2"><Phone className="h-3.5 w-3.5" /> Phone</p>
-                    <p className="font-medium">{activeConsultant.phone || "—"}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground flex items-center gap-2"><Globe className="h-3.5 w-3.5" /> Country</p>
-                    <p className="font-medium">{activeConsultant.country ? formatCountryDisplay(activeConsultant.country) : "—"}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" /> Experience</p>
-                    <p className="font-medium">
-                      {Number.isFinite(activeConsultant.years) ? `${activeConsultant.years} Years` : "—"}
-                    </p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground flex items-center gap-2"><Briefcase className="h-3.5 w-3.5" /> Sector</p>
-                    <p className="font-medium">{activeConsultant.sector || "—"}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground flex items-center gap-2"><Globe className="h-3.5 w-3.5" /> Primary Language</p>
-                    <p className="font-medium">{activeConsultant.language || "—"}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5" /> Registered</p>
-                    <p className="font-medium">{formatDateTime(getRegisteredDate(activeConsultant))}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-muted-foreground flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5" /> Last Updated</p>
-                    <p className="font-medium">{formatDateTime(getUpdatedDate(activeConsultant))}</p>
-                  </div>
-                </div>
-
-                <Separator />
-
-                <div>
-                  <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">Professional Bio</h4>
-                  <p className="text-sm leading-relaxed text-foreground/80 italic border-l-4 border-accent pl-4">
-                    {activeConsultant.bio ? `"${activeConsultant.bio}"` : "No bio provided."}
-                  </p>
-                </div>
-
-                {activeConsultant.customAnswers && Object.keys(activeConsultant.customAnswers).length > 0 && (
-                  <>
-                    <Separator />
-                    <div>
-                      <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">Project Application Data</h4>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
+                  {activeConsultant.customAnswers && Object.keys(activeConsultant.customAnswers).length > 0 && (
+                    <section>
+                      <ProfileSectionHeading
+                        icon={MessageSquare}
+                        eyebrow="Application details"
+                        title="Project Application Data"
+                      />
+                      <div className="grid gap-3 sm:grid-cols-2">
                         {Object.entries(activeConsultant.customAnswers).map(([key, val]) => {
                           const fieldDef = oppFields?.find((f: any) => f.id === key);
                           const label = fieldDef ? fieldDef.label : key;
+                          const value = String(val);
                           return (
-                            <div key={key} className="space-y-1">
-                              <p className="text-muted-foreground font-semibold text-xs uppercase tracking-wider">{label}</p>
-                              <div className="font-medium bg-muted/20 p-3 border border-border/50 rounded-lg text-foreground/90 whitespace-pre-wrap">
-                                {String(val)}
-                              </div>
+                            <div
+                              key={key}
+                              className={`rounded-2xl border border-border/60 bg-card p-4 shadow-xs ${
+                                value.length > 80 ? "sm:col-span-2" : ""
+                              }`}
+                            >
+                              <p className="text-[9px] font-black uppercase tracking-[0.16em] text-muted-foreground/80">
+                                {label}
+                              </p>
+                              <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/85">
+                                {value}
+                              </p>
                             </div>
                           )
                         })}
                       </div>
-                    </div>
-                  </>
-                )}
+                    </section>
+                  )}
 
-                <div className="bg-primary/5 rounded-2xl border border-primary/10 overflow-hidden">
-                  {/* Header */}
-                  <div className="flex items-center justify-between px-5 py-4 border-b border-primary/10 bg-primary/10">
-                    <h4 className="font-bold flex items-center gap-2 text-primary text-sm">
-                      <CircleCheck className="h-4 w-4 shrink-0" /> AI Profile Analysis
-                    </h4>
-                    {isInsightLoading && <span className="text-xs text-primary/70 animate-pulse font-medium">Analyzing CV...</span>}
-                  </div>
-
-                  {isInsightLoading ? (
-                    <div className="space-y-3 p-5">
-                      <div className="h-3 w-full bg-primary/10 animate-pulse rounded" />
-                      <div className="h-3 w-5/6 bg-primary/10 animate-pulse rounded" />
-                      <div className="h-3 w-4/6 bg-primary/10 animate-pulse rounded" />
-                    </div>
-                  ) : activeConsultant.aiInsight ? (
-                    <div className="divide-y divide-primary/10">
-
-                      {/* Summary */}
-                      <div className="px-5 py-4 space-y-1.5">
-                        <p className="text-[10px] font-black uppercase tracking-[0.1em] text-primary/60">Summary</p>
-                        <p className="text-sm leading-relaxed text-foreground/80">
-                          {activeConsultant.aiInsight.summary}
-                        </p>
-                      </div>
-
-                      {/* Top Skills */}
-                      <div className="px-5 py-4 space-y-2.5">
-                        <p className="text-[10px] font-black uppercase tracking-[0.1em] text-primary/60">
-                          Top Skills
-                          <span className="ml-2 text-muted-foreground/50 normal-case font-medium tracking-normal">
-                            ({(activeConsultant.aiInsight.skills || []).length})
+                  <section>
+                    <div className="relative overflow-hidden rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/[0.055] via-card to-accent/[0.08] shadow-xs">
+                      <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-accent/15 blur-3xl" />
+                      <div className="relative flex items-center justify-between gap-3 border-b border-primary/10 px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20">
+                            <Sparkles className="h-4 w-4" />
                           </span>
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {(activeConsultant.aiInsight.skills || []).map((s: string, i: number) => (
-                            <Badge
-                              key={i}
-                              variant="outline"
-                              className="text-[10px] bg-background/80 border-primary/20 text-foreground/80 hover:bg-primary/5 transition-colors px-2 py-0.5 h-auto"
-                            >
-                              {s}
-                            </Badge>
-                          ))}
+                          <div>
+                            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/60">
+                              Curatio Intelligence
+                            </p>
+                            <h4 className="font-headline text-base font-semibold leading-tight text-foreground">
+                              AI Profile Analysis
+                            </h4>
+                          </div>
                         </div>
+                        {isInsightLoading ? (
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-primary/80">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Analyzing
+                          </span>
+                        ) : activeConsultant.aiInsight ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/15 bg-background/60 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-primary/75">
+                            <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Ready
+                          </span>
+                        ) : null}
                       </div>
 
-                      {/* Qualifications */}
-                      <div className="px-5 py-4 space-y-2.5">
-                        <p className="text-[10px] font-black uppercase tracking-[0.1em] text-primary/60">Qualifications</p>
-                        <ul className="space-y-2">
-                          {(activeConsultant.aiInsight.qualifications || []).map((q: string, i: number) => (
-                            <li key={i} className="flex items-start gap-2.5 text-sm text-foreground/80 leading-relaxed">
-                              <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary/40 shrink-0" />
-                              {q}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      {isInsightLoading ? (
+                        <div className="relative space-y-3 p-5">
+                          <Skeleton className="h-16 w-full rounded-xl bg-primary/[0.07]" />
+                          <div className="flex gap-2">
+                            <Skeleton className="h-6 w-20 rounded-lg bg-primary/[0.07]" />
+                            <Skeleton className="h-6 w-24 rounded-lg bg-primary/[0.07]" />
+                            <Skeleton className="h-6 w-16 rounded-lg bg-primary/[0.07]" />
+                          </div>
+                          <Skeleton className="h-3 w-5/6 bg-primary/[0.07]" />
+                          <Skeleton className="h-3 w-4/6 bg-primary/[0.07]" />
+                        </div>
+                      ) : activeConsultant.aiInsight ? (
+                        <div className="relative space-y-5 p-5">
+                          <div className="rounded-xl border border-primary/10 bg-background/70 p-4 shadow-2xs">
+                            <p className="mb-2 text-[9px] font-black uppercase tracking-[0.18em] text-primary/60">
+                              Executive Summary
+                            </p>
+                            <p className="text-sm leading-relaxed text-foreground/85">
+                              {activeConsultant.aiInsight.summary}
+                            </p>
+                          </div>
 
-                    </div>
-                  ) : (
-                    <div className="p-5">
-                      <EmptyState
-                        icon={Sparkles}
-                        title={aiExtractionEnabled ? "No Insights Yet" : "AI Analysis Disabled"}
-                        description={
-                          aiExtractionEnabled
-                            ? "No AI analysis has been generated for this CV yet."
-                            : "AI CV extraction has been turned off by an administrator in System Settings."
-                        }
-                        action={
-                          aiExtractionEnabled ? (
+                          <div className="space-y-2.5">
+                            <p className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.18em] text-primary/65">
+                              Top Skills
+                              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/10 px-1 text-[9px] font-bold tracking-normal text-primary">
+                                {(activeConsultant.aiInsight.skills || []).length}
+                              </span>
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {(activeConsultant.aiInsight.skills || []).map((s: string, i: number) => (
+                                <Badge
+                                  key={i}
+                                  variant="outline"
+                                  className="h-auto rounded-lg border-primary/15 bg-background/70 px-2.5 py-1 text-[11px] font-semibold text-primary/90 transition-colors hover:bg-primary/10"
+                                >
+                                  {s}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+
+                          {(activeConsultant.aiInsight.qualifications || []).length > 0 && (
+                            <div className="space-y-2.5">
+                              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-primary/65">
+                                Qualifications
+                              </p>
+                              <ul className="grid gap-2">
+                                {(activeConsultant.aiInsight.qualifications || []).map((q: string, i: number) => (
+                                  <li
+                                    key={i}
+                                    className="flex items-start gap-2.5 rounded-xl border border-border/50 bg-background/55 px-3.5 py-2.5 text-sm leading-relaxed text-foreground/85"
+                                  >
+                                    <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/50" />
+                                    <span>{q}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="relative flex flex-col items-center px-6 py-8 text-center">
+                          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                            <Sparkles className="h-5 w-5" />
+                          </span>
+                          <h5 className="mt-3 font-headline text-base font-semibold text-foreground">
+                            {aiExtractionEnabled ? "No Insights Yet" : "AI Analysis Disabled"}
+                          </h5>
+                          <p className="mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
+                            {aiExtractionEnabled
+                              ? "Generate an AI profile analysis from this consultant's CV to surface key strengths and qualifications."
+                              : "AI CV extraction has been turned off by an administrator in System Settings."}
+                          </p>
+                          {aiExtractionEnabled && (
                             <Button
                               onClick={handleGenerateInsight}
                               disabled={!activeConsultant.cvUrl || isInsightLoading}
-                              className="bg-primary hover:bg-primary/95 text-white"
+                              className="mt-4 h-9 rounded-xl bg-primary px-4 shadow-sm shadow-primary/20 hover:bg-primary/90"
                               size="sm"
                             >
-                              <Sparkles className="h-4 w-4 mr-2" /> Generate AI Profile Analysis
+                              <Sparkles className="mr-2 h-4 w-4" /> Generate AI Profile Analysis
                             </Button>
-                          ) : undefined
-                        }
-                      />
+                          )}
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </section>
                 </div>
               </div>
 
-              <SheetFooter className="flex flex-col gap-2.5">
+              <SheetFooter className="shrink-0 gap-3 border-t border-border/60 bg-card/95 px-6 py-4 backdrop-blur-md sm:px-7">
                 <Button
                   asChild
-                  className="w-full bg-primary hover:bg-primary/90"
+                  className="h-10 w-full rounded-xl bg-primary shadow-sm shadow-primary/20 hover:bg-primary/90"
                 >
                   <Link href={`/dashboard/directory/${activeConsultant.id}`}>
                     <ExternalLink className="mr-2 h-4 w-4" />
@@ -1690,7 +1926,7 @@ export function AdminDirectory() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <Button
                     onClick={() => handleOpenCV(activeConsultant)}
-                    className="w-full"
+                    className="h-9 w-full rounded-xl border-border/70 bg-background/70"
                     variant="outline"
                     disabled={!activeConsultant.cvUrl}
                   >
@@ -1698,19 +1934,17 @@ export function AdminDirectory() {
                     {activeConsultant.cvUrl ? "Open CV PDF" : "No CV"}
                   </Button>
                   <Button
+                    asChild
                     variant="outline"
-                    className="w-full"
-                    onClick={() => {
-                      if (activeConsultant) {
-                        window.location.href = `mailto:${activeConsultant.email}`;
-                      }
-                    }}
+                    className="h-9 w-full rounded-xl border-border/70 bg-background/70"
                   >
-                    <Mail className="mr-2 h-4 w-4" /> Contact
+                    <a href={`mailto:${activeConsultant.email}`}>
+                      <Mail className="mr-2 h-4 w-4" /> Email
+                    </a>
                   </Button>
                 </div>
               </SheetFooter>
-            </div>
+            </>
           )}
         </SheetContent>
       </Sheet>
